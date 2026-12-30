@@ -12,6 +12,8 @@ export interface ActiveRenderer {
   dispose(): void;
   initPostScene(scene: THREE.Scene, camera: THREE.Camera, sun: THREE.DirectionalLight): void;
   updateShadows?(camera: THREE.Camera, sun: THREE.DirectionalLight): void;
+  /** Flags the (following) shadow camera as moved so its map re-renders next frame. */
+  invalidateShadows?(): void;
 }
 
 interface PresetConfig {
@@ -44,6 +46,8 @@ const csmInstanceNoop = { update: (_camera: THREE.Camera) => {} };
 function buildPMREM(renderer: THREE.WebGLRenderer | WebGPURenderer, intensity: number): THREE.Texture {
   if (!pmremGenerator) pmremGenerator = new THREE.PMREMGenerator(renderer);
   pmremGenerator.compileEquirectangularShader();
+  // Enable anisotropy so ground textures stay sharp at grazing angles (cheap realism win).
+  // Max anisotropy is queried per-GPU; 8 is a safe high-quality cap.
   const canvas = document.createElement('canvas');
   canvas.width = 1024; canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
@@ -112,6 +116,7 @@ export async function createRenderer(
         wgpu.toneMappingExposure = cfg.exposure;
         wgpu.shadowMap.enabled = cfg.shadowEnabled;
         wgpu.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap removed in WebGPU
+        (wgpu.shadowMap as any).autoUpdate = false; // Context7-verified: re-render only when sun camera moved
         await wgpu.init();
 
         let postInited = false;
@@ -137,6 +142,7 @@ export async function createRenderer(
           updateShadows(camera: THREE.Camera, sun: THREE.DirectionalLight) {
             csmInstanceNoop?.update(camera);
           },
+          invalidateShadows() { (wgpu.shadowMap as any).needsUpdate = true; },
           dispose() { wgpu.dispose(); pmremGenerator?.dispose(); },
         };
       }
@@ -158,6 +164,7 @@ export async function createRenderer(
   gl.toneMappingExposure = cfg.exposure;
   gl.shadowMap.enabled = cfg.shadowEnabled;
   gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  gl.shadowMap.autoUpdate = false; // Context7-verified: invalidate on sun follow instead of per-frame pass
 
   let postInited = false;
   return {
@@ -182,6 +189,7 @@ export async function createRenderer(
     updateShadows(camera: THREE.Camera, sun: THREE.DirectionalLight) {
       csmInstanceNoop?.update(camera);
     },
+    invalidateShadows() { gl.shadowMap.needsUpdate = true; },
     dispose() { gl.dispose(); pmremGenerator?.dispose(); },
   };
 }

@@ -153,6 +153,8 @@ export class Game {
     this.world = new WorldManager(this.sceneMgr.scene);
     // Initialize PBR environment, cascaded shadows, SSAO after sun is in scene
     this.renderer.initPostScene(this.sceneMgr.scene, this.cameraMgr.camera, this.sceneMgr.sun);
+    // On-demand shadow map: SceneManager invalidates only when the frustum moves.
+    this.sceneMgr.shadowInvalidator = () => this.renderer.invalidateShadows?.();
     this.rickshaw = new AutoRickshaw(this.save.data.customization, {
       glbUrl: `${import.meta.env.BASE_URL || './'}assets/vehicles/auto_rickshaw/${
         this.save.data.settings.graphics === 'low' ? 'auto_rickshaw_lod1.glb' : 'auto_rickshaw.glb'

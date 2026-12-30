@@ -204,12 +204,14 @@ export class GeoWorldManager {
     const roadTex = textures.roadAsphalt.clone();
     roadTex.wrapS = THREE.RepeatWrapping;
     roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.anisotropy = 8; // sharper asphalt at grazing road angles
     roadTex.needsUpdate = true;
     this.roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.86, metalness: 0.05 });
 
     const walkTex = textures.sidewalkBrick.clone();
     walkTex.wrapS = THREE.RepeatWrapping;
     walkTex.wrapT = THREE.RepeatWrapping;
+    walkTex.anisotropy = 8;
     walkTex.repeat.set(1, 1);
     walkTex.needsUpdate = true;
     this.sidewalkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.94 });

@@ -49,6 +49,7 @@ export class SceneManager {
     this.sun.shadow.camera.top = d;
     this.sun.shadow.camera.bottom = -d;
     this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.06; // reduces shadow acne on merged geo geometry (Context7 pattern)
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
 
@@ -201,12 +202,27 @@ export class SceneManager {
     }
   }
 
+  private sunFollowAcc = 0;
+  private sunLastX = Infinity;
+  private sunLastZ = Infinity;
+  /** Set by Renderer when the shadow map is on-demand (autoUpdate=false). */
+  public shadowInvalidator: (() => void) | null = null;
+
   public update(dt: number, targetPos: THREE.Vector3): void {
     // Keep sky dome and shadow frustum centered on player
     this.skyMesh.position.set(targetPos.x, 0, targetPos.z);
     this.sun.position.set(targetPos.x + 55, targetPos.y + 92, targetPos.z + 42);
     this.sun.target.position.set(targetPos.x, targetPos.y, targetPos.z);
     this.sun.target.updateMatrixWorld();
+    // On-demand shadow map: only refresh when the frustum actually moved.
+    const moved = Math.hypot(targetPos.x - this.sunLastX, targetPos.z - this.sunLastZ);
+    this.sunFollowAcc += dt;
+    if (this.shadowInvalidator && (moved > 6 || this.sunFollowAcc > 0.5)) {
+      this.shadowInvalidator();
+      this.sunLastX = targetPos.x;
+      this.sunLastZ = targetPos.z;
+      this.sunFollowAcc = 0;
+    }
 
     if (this.rainEnabled) {
       this.rainLines.position.set(targetPos.x, 0, targetPos.z);
