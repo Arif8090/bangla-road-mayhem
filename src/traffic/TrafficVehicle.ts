@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VehicleKind } from '../types';
 
 export interface TrafficUnit {
@@ -30,60 +31,98 @@ const RED_GLOW_MAT = new THREE.MeshBasicMaterial({
 });
 
 /* ---- GLB traffic templates (Forge car / exported rickshaw), loaded async by Game ---- */
-const trafficTemplates = new Map<VehicleKind, THREE.Object3D>();
-
-export function setTrafficTemplate(kind: VehicleKind, root: THREE.Object3D): void {
-  trafficTemplates.set(kind, root);
-}
+/** One merged, normalized Group per (kind, tintIndex) — cuts ~56 meshes/car to ~3. */
+const trafficTemplates = new Map<VehicleKind, THREE.Group[]>();
 
 const CAR_TINTS: Array<[number, number, number]> = [
   [1, 1, 1], [0.72, 0.76, 0.82], [0.55, 0.72, 1.25], [1.25, 0.62, 0.6],
   [0.55, 1.1, 0.95], [1.2, 0.95, 0.55], [0.85, 0.85, 0.9],
 ];
+const AUTO_TINTS: Array<[number, number, number]> = [
+  [0.45, 1.15, 0.55], [0.45, 1.15, 0.55], // CNG green
+  [1.15, 1.0, 0.5], [0.6, 0.8, 1.3],      // auto yellow/blue
+];
+
+export function setTrafficTemplate(kind: VehicleKind, root: THREE.Object3D): void {
+  const tints = kind === 'car' ? CAR_TINTS : AUTO_TINTS;
+  const mergedVariants: THREE.Group[] = [];
+  for (const tint of tints) {
+    const clone = root.clone(true);
+    clone.updateMatrixWorld(true);
+    // Bake world transforms into each geometry, group by material signature.
+    const byMat = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+    clone.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !o.geometry) return;
+      const src = o.geometry;
+      const geo = src.index ? src.toNonIndexed() : src.clone();
+      geo.applyMatrix4(o.matrixWorld);
+      // Strip attributes that differ between meshes so mergeGeometries succeeds.
+      for (const key of Object.keys(geo.attributes)) {
+        if (!['position', 'normal', 'uv'].includes(key)) geo.deleteAttribute(key);
+      }
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const base = mats[0] as THREE.MeshStandardMaterial;
+      const key = `${base?.name || ''}|${base?.color?.getHexString() || 'x'}|${base?.roughness ?? 0}|${base?.metalness ?? 0}|${base?.map?.uuid || ''}`;
+      const c = (base as THREE.MeshStandardMaterial).clone();
+      const col = c.color;
+      if (col) {
+        const lum = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
+        if (lum > 0.26) col.multiply(new THREE.Color(tint[0], tint[1], tint[2]));
+      }
+      let entry = byMat.get(key);
+      if (!entry) { entry = { mat: c, geos: [] }; byMat.set(key, entry); }
+      entry.geos.push(geo);
+    });
+    const group = new THREE.Group();
+    for (const { mat, geos } of byMat.values()) {
+      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+      if (!merged) continue;
+      if (geos.length > 1) geos.forEach(g => g.dispose());
+      const m = new THREE.Mesh(merged, mat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.matrixAutoUpdate = false;
+      group.add(m);
+    }
+    // Normalize bounds & orient long axis to Z (front -Z)
+    const box = new THREE.Box3().setFromObject(group);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const inner = new THREE.Group();
+    inner.add(group);
+    group.position.set(-center.x, -box.min.y, -center.z);
+    const targetW = kind === 'car' ? 1.85 : 1.44;
+    const targetD = kind === 'car' ? 4.0 : kind === 'cng' ? 2.65 : 2.75;
+    const longIsX = size.x > size.z;
+    inner.rotation.y = longIsX ? Math.PI / 2 : 0;
+    const sw = longIsX ? size.z : size.x;
+    const sd = longIsX ? size.x : size.z;
+    const sLen = targetD / Math.max(0.1, sd);
+    inner.scale.set(targetW / Math.max(0.1, sw), sLen, sLen);
+    inner.updateMatrix();
+    inner.matrixAutoUpdate = false;
+    mergedVariants.push(inner);
+  }
+  trafficTemplates.set(kind, mergedVariants);
+}
 
 function buildFromTemplate(
   kind: VehicleKind,
 ): { mesh: THREE.Group; w: number; d: number; lethal: boolean; wheels: THREE.Object3D[] } | null {
-  const tpl = trafficTemplates.get(kind);
-  if (!tpl) return null;
-  const isRickshaw = kind === 'auto' || kind === 'cng';
-  const targetW = kind === 'car' ? 1.85 : 1.44;
-  const targetD = kind === 'car' ? 4.0 : kind === 'cng' ? 2.65 : 2.75;
-  const clone = tpl.clone(true);
-  let tint: [number, number, number] = [1, 1, 1];
-  if (kind === 'car') tint = CAR_TINTS[Math.floor(Math.random() * CAR_TINTS.length)];
-  else if (kind === 'cng') tint = [0.45, 1.15, 0.55];
-  else tint = Math.random() < 0.5 ? [1.15, 1.0, 0.5] : [0.6, 0.8, 1.3];
-  clone.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.castShadow = true;
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      const cloned = mats.map((m) => {
-        const c = (m as THREE.MeshStandardMaterial).clone();
-        const col = (c as THREE.MeshStandardMaterial).color;
-        if (col) {
-          const lum = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
-          if (lum > 0.26) col.multiply(new THREE.Color(tint[0], tint[1], tint[2]));
-        }
-        return c;
-      });
-      o.material = Array.isArray(o.material) ? cloned : cloned[0];
-    }
-  });
-  const box = new THREE.Box3().setFromObject(clone);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  clone.position.set(-center.x, -box.min.y, -center.z);
-  const rot = new THREE.Group();
-  const longIsX = size.x > size.z;
-  rot.rotation.y = longIsX ? Math.PI / 2 : 0;
-  rot.add(clone);
-  const size2 = new THREE.Vector3(longIsX ? size.z : size.x, size.y, longIsX ? size.x : size.z);
-  const g = new THREE.Group();
-  const sLen = targetD / Math.max(0.1, size2.z);
-  g.scale.set(targetW / Math.max(0.1, size2.x), sLen, sLen);
-  g.add(rot);
-  return { mesh: g, w: targetW, d: targetD, lethal: false, wheels: [] };
+  const variants = trafficTemplates.get(kind);
+  if (!variants || variants.length === 0) return null;
+  const variant = variants[Math.floor(Math.random() * variants.length)];
+  // Lightweight clone: shares geometry & materials, no per-mesh cloning cost.
+  const g = variant.clone(true);
+  return {
+    mesh: g,
+    w: kind === 'car' ? 1.85 : 1.44,
+    d: kind === 'car' ? 4.0 : kind === 'cng' ? 2.65 : 2.75,
+    lethal: false,
+    wheels: [],
+  };
 }
 
 function addWheels(g: THREE.Group, wheelPositions: Array<[number, number]>, r = 0.36, w = 0.22): THREE.Object3D[] {

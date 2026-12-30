@@ -23,11 +23,14 @@ const VEHICLE_WEIGHTS: VehicleKind[] = [
 
 export class TrafficManager {
   public readonly units: TrafficUnit[] = [];
+  public readonly root = new THREE.Group();
   private scene: THREE.Scene;
   private targetCount = 24;
 
   constructor(scene: THREE.Scene, density: TrafficDensity) {
     this.scene = scene;
+    this.root.name = 'GridTraffic';
+    this.scene.add(this.root);
     this.setDensity(density);
   }
 
@@ -35,13 +38,13 @@ export class TrafficManager {
     this.targetCount = DENSITY_COUNT[density];
     while (this.units.length > this.targetCount) {
       const u = this.units.pop()!;
-      this.scene.remove(u.mesh);
+      this.root.remove(u.mesh);
     }
   }
 
   public reset(playerPos: THREE.Vector3): void {
     for (const u of this.units) {
-      this.scene.remove(u.mesh);
+      this.root.remove(u.mesh);
     }
     this.units.length = 0;
     for (let i = 0; i < this.targetCount; i++) {
@@ -83,7 +86,7 @@ export class TrafficManager {
       kind === 'bus' || kind === 'truck' ? 8 + Math.random() * 3.5 :
       8.5 + Math.random() * 4.5;
 
-    this.scene.add(mesh);
+    this.root.add(mesh);
     this.units.push({
       mesh,
       kind,
@@ -128,7 +131,7 @@ export class TrafficManager {
       // Remove if far from player
       const distPlayer = Math.hypot(u.mesh.position.x - playerPos.x, u.mesh.position.z - playerPos.z);
       if (distPlayer > 175) {
-        this.scene.remove(u.mesh);
+        this.root.remove(u.mesh);
         this.units.splice(i, 1);
         continue;
       }

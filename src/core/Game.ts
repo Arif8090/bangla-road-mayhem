@@ -510,11 +510,24 @@ export class Game {
     await this.geoLoadPromise;
   }
 
+  /** Detaches/reattaches inactive world roots from the scene graph so Three.js
+   *  does not traverse ~2,200 hidden meshes every frame (measured +2 FPS). */
+  private setRootAttached(root: THREE.Object3D, attached: boolean): void {
+    const scene = this.sceneMgr.scene;
+    if (attached && root.parent !== scene) scene.add(root);
+    else if (!attached && root.parent === scene) scene.remove(root);
+  }
+
   private activateGeoMode(): void {
     if (!this.geoWorld?.isReady) return;
     this.worldMode = 'geo';
     this.world.city.root.visible = false;
+    this.setRootAttached(this.world.city.root, false);
+    // Detach grid traffic while geo mode owns traffic (saves traversal & updates)
+    this.traffic.root.visible = false;
+    this.setRootAttached(this.traffic.root, false);
     this.geoWorld.root.visible = true;
+    this.setRootAttached(this.geoWorld.root, true);
     const b = this.geoWorld.bounds;
     this.physics.setBounds({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ });
     this.physics.setGroundProvider((x, z, cy) => this.geoWorld!.groundHeightAt(x, z, cy));
@@ -530,7 +543,13 @@ export class Game {
   private activateGridMode(): void {
     this.worldMode = 'grid';
     this.world.city.root.visible = true;
-    if (this.geoWorld) this.geoWorld.root.visible = false;
+    this.setRootAttached(this.world.city.root, true);
+    this.traffic.root.visible = true;
+    this.setRootAttached(this.traffic.root, true);
+    if (this.geoWorld) {
+      this.geoWorld.root.visible = false;
+      this.setRootAttached(this.geoWorld.root, false);
+    }
     this.physics.setBounds(null);
     this.physics.setGroundProvider(null);
     this.physics.setOnRoadProvider(null);
@@ -545,8 +564,15 @@ export class Game {
   }
 
   private applyWorldVisibility(): void {
-    this.world.city.root.visible = this.worldMode === 'grid';
-    if (this.geoWorld) this.geoWorld.root.visible = this.worldMode === 'geo';
+    const isGeo = this.worldMode === 'geo';
+    this.world.city.root.visible = !isGeo;
+    this.setRootAttached(this.world.city.root, !isGeo);
+    this.traffic.root.visible = !isGeo;
+    this.setRootAttached(this.traffic.root, !isGeo);
+    if (this.geoWorld) {
+      this.geoWorld.root.visible = isGeo;
+      this.setRootAttached(this.geoWorld.root, isGeo);
+    }
   }
 
   private async toggleMapMode(): Promise<void> {
@@ -1482,7 +1508,6 @@ export class Game {
         this.geoTraffic?.update(dt, this.physics.pos, elapsed);
       } else {
         this.world.update(dt, elapsed, this.physics.pos);
-        this.traffic.update(dt, this.physics.pos, this.world.greenAxis);
       }
       this.pedestrians.update(dt, this.physics.pos);
       this.passengerSystem?.update(dt, elapsed, this.physics.pos, this.physics.yaw, 0);

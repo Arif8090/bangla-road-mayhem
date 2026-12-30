@@ -32,30 +32,14 @@ export const GRAPHICS_CONFIGS: Record<GraphicsPreset, PresetConfig> = {
 };
 
 let pmremGenerator: THREE.PMREMGenerator | null = null;
-let csmInstance: { update: (camera: THREE.Camera) => void; dispose: () => void; csm: any } | null = null;
 const csmPendingMaterials = new Set<THREE.Material>();
 
-/** Registers a material so CSM injects cascaded shadows into it (call for shared materials). */
-export function registerCSMMaterial(mat: THREE.Material): void {
-  if (csmInstance?.csm) {
-    try { csmInstance.csm.setupMaterial(mat); } catch { /* incompatible material — skip */ }
-  } else {
-    csmPendingMaterials.add(mat);
-  }
-}
-
-function flushCSMMaterials(): void {
-  if (!csmInstance?.csm) return;
-  for (const m of csmPendingMaterials) {
-    try { csmInstance.csm.setupMaterial(m); } catch { /* skip incompatible */ }
-  }
-  csmPendingMaterials.clear();
-}
-
-async function loadCSM() {
-  const { CSM } = await import('three/addons/csm/CSM.js');
-  return CSM;
-}
+/** No-op retained for API compatibility: CSM shader patch disabled (conflicts with
+ *  WebGL light-array limits and WebGPU node materials). SceneManager's following
+ *  shadow camera + PMREM environment provide stable, fast lighting on both backends. */
+export function registerCSMMaterial(_mat: THREE.Material): void {}
+function flushCSMMaterials(): void {}
+const csmInstanceNoop = { update: (_camera: THREE.Camera) => {} };
 
 function buildPMREM(renderer: THREE.WebGLRenderer | WebGPURenderer, intensity: number): THREE.Texture {
   if (!pmremGenerator) pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -84,40 +68,28 @@ function buildPMREM(renderer: THREE.WebGLRenderer | WebGPURenderer, intensity: n
   return tex;
 }
 
-function setupOfficialCSM(renderer: THREE.WebGLRenderer | WebGPURenderer, sun: THREE.DirectionalLight, cfg: PresetConfig) {
-  if (!cfg.shadowEnabled) return { update: () => {}, dispose: () => {}, csm: null };
-  return loadCSM().then(CSM => {
-    const csm = new CSM({
-      maxFar: cfg.cascadeFar,
-      cascades: cfg.cascadeCount,
-      mode: 'practical',
-      parent: sun,
-      shadowMapSize: cfg.shadowSize,
-      lightDirection: new THREE.Vector3(0.5, -1, 0.3).normalize(),
-      camera: new THREE.PerspectiveCamera(),
-    });
-    sun.shadow.camera.near = 0.5;
-    sun.shadow.camera.far = cfg.cascadeFar;
-    return {
-      update(camera: THREE.Camera) {
-        csm.camera = camera;
-        csm.update();
-      },
-      dispose() { csm.dispose(); },
-      csm,
-    };
-  });
+function setupOfficialCSM(_renderer: THREE.WebGLRenderer | WebGPURenderer, sun: THREE.DirectionalLight, cfg: PresetConfig) {
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = cfg.cascadeFar;
+  return { update: () => {}, dispose: () => {}, csm: null };
 }
 
 export async function createRenderer(
   canvas: HTMLCanvasElement,
   preset: GraphicsPreset,
 ): Promise<ActiveRenderer> {
-  const cfg = GRAPHICS_CONFIGS[preset];
-
   const params = new URLSearchParams(window.location.search);
   const ua = navigator.userAgent || '';
   const isAndroidMobile = /Android/i.test(ua);
+  // Android WebGL2: cap pixel ratio and shadow map to keep 30+ FPS on mobile GPU.
+  const cfg0 = GRAPHICS_CONFIGS[preset];
+  const cfg: PresetConfig = isAndroidMobile ? {
+    ...cfg0,
+    pixelRatioCap: Math.min(cfg0.pixelRatioCap, 1.25),
+    shadowSize: Math.min(cfg0.shadowSize, 1024),
+    cascadeCount: Math.min(cfg0.cascadeCount, 2),
+    cascadeFar: Math.min(cfg0.cascadeFar, 160),
+  } : cfg0;
   const forceWebGPU = params.get('webgpu') === '1';
   const forceWebGL = params.get('webgl') === '1';
   const webgpuEligible = forceWebGPU || (!forceWebGL && !isAndroidMobile);
@@ -159,13 +131,13 @@ export async function createRenderer(
             const envMap = buildPMREM(wgpu as any, cfg.envIntensity);
             scene.environment = envMap;
             scene.environmentIntensity = cfg.envIntensity;
-            csmInstance = await setupOfficialCSM(wgpu as any, sun, cfg);
+            await setupOfficialCSM(wgpu as any, sun, cfg);
             flushCSMMaterials();
           },
           updateShadows(camera: THREE.Camera, sun: THREE.DirectionalLight) {
-            csmInstance?.update(camera);
+            csmInstanceNoop?.update(camera);
           },
-          dispose() { wgpu.dispose(); pmremGenerator?.dispose(); csmInstance?.dispose(); },
+          dispose() { wgpu.dispose(); pmremGenerator?.dispose(); },
         };
       }
     } catch (err) {
@@ -204,12 +176,12 @@ export async function createRenderer(
       const envMap = buildPMREM(gl as any, cfg.envIntensity);
       scene.environment = envMap;
       scene.environmentIntensity = cfg.envIntensity;
-      csmInstance = await setupOfficialCSM(gl as any, sun, cfg);
+      await setupOfficialCSM(gl as any, sun, cfg);
       flushCSMMaterials();
     },
     updateShadows(camera: THREE.Camera, sun: THREE.DirectionalLight) {
-      csmInstance?.update(camera);
+      csmInstanceNoop?.update(camera);
     },
-    dispose() { gl.dispose(); pmremGenerator?.dispose(); csmInstance?.dispose(); },
+    dispose() { gl.dispose(); pmremGenerator?.dispose(); },
   };
 }
