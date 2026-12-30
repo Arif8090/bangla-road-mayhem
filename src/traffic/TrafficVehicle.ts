@@ -29,6 +29,63 @@ const RED_GLOW_MAT = new THREE.MeshBasicMaterial({
   depthWrite: false,
 });
 
+/* ---- GLB traffic templates (Forge car / exported rickshaw), loaded async by Game ---- */
+const trafficTemplates = new Map<VehicleKind, THREE.Object3D>();
+
+export function setTrafficTemplate(kind: VehicleKind, root: THREE.Object3D): void {
+  trafficTemplates.set(kind, root);
+}
+
+const CAR_TINTS: Array<[number, number, number]> = [
+  [1, 1, 1], [0.72, 0.76, 0.82], [0.55, 0.72, 1.25], [1.25, 0.62, 0.6],
+  [0.55, 1.1, 0.95], [1.2, 0.95, 0.55], [0.85, 0.85, 0.9],
+];
+
+function buildFromTemplate(
+  kind: VehicleKind,
+): { mesh: THREE.Group; w: number; d: number; lethal: boolean; wheels: THREE.Object3D[] } | null {
+  const tpl = trafficTemplates.get(kind);
+  if (!tpl) return null;
+  const isRickshaw = kind === 'auto' || kind === 'cng';
+  const targetW = kind === 'car' ? 1.85 : 1.44;
+  const targetD = kind === 'car' ? 4.0 : kind === 'cng' ? 2.65 : 2.75;
+  const clone = tpl.clone(true);
+  let tint: [number, number, number] = [1, 1, 1];
+  if (kind === 'car') tint = CAR_TINTS[Math.floor(Math.random() * CAR_TINTS.length)];
+  else if (kind === 'cng') tint = [0.45, 1.15, 0.55];
+  else tint = Math.random() < 0.5 ? [1.15, 1.0, 0.5] : [0.6, 0.8, 1.3];
+  clone.traverse((o) => {
+    if (o instanceof THREE.Mesh) {
+      o.castShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const cloned = mats.map((m) => {
+        const c = (m as THREE.MeshStandardMaterial).clone();
+        const col = (c as THREE.MeshStandardMaterial).color;
+        if (col) {
+          const lum = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
+          if (lum > 0.26) col.multiply(new THREE.Color(tint[0], tint[1], tint[2]));
+        }
+        return c;
+      });
+      o.material = Array.isArray(o.material) ? cloned : cloned[0];
+    }
+  });
+  const box = new THREE.Box3().setFromObject(clone);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  clone.position.set(-center.x, -box.min.y, -center.z);
+  const rot = new THREE.Group();
+  const longIsX = size.x > size.z;
+  rot.rotation.y = longIsX ? Math.PI / 2 : 0;
+  rot.add(clone);
+  const size2 = new THREE.Vector3(longIsX ? size.z : size.x, size.y, longIsX ? size.x : size.z);
+  const g = new THREE.Group();
+  const sLen = targetD / Math.max(0.1, size2.z);
+  g.scale.set(targetW / Math.max(0.1, size2.x), sLen, sLen);
+  g.add(rot);
+  return { mesh: g, w: targetW, d: targetD, lethal: false, wheels: [] };
+}
+
 function addWheels(g: THREE.Group, wheelPositions: Array<[number, number]>, r = 0.36, w = 0.22): THREE.Object3D[] {
   const wheels: THREE.Object3D[] = [];
   const geo = new THREE.CylinderGeometry(r, r, w, 10);
@@ -43,6 +100,10 @@ function addWheels(g: THREE.Group, wheelPositions: Array<[number, number]>, r = 
 }
 
 export function createTrafficMesh(kind: VehicleKind): { mesh: THREE.Group; w: number; d: number; lethal: boolean; wheels: THREE.Object3D[] } {
+  if (kind === 'car' || kind === 'auto' || kind === 'cng') {
+    const built = buildFromTemplate(kind);
+    if (built) return built;
+  }
   const g = new THREE.Group();
   let w = 2.0;
   let d = 4.0;
@@ -67,6 +128,25 @@ export function createTrafficMesh(kind: VehicleKind): { mesh: THREE.Group; w: nu
     const winBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.72, d - 0.6), GLASS_MAT);
     winBand.position.y = 2.15;
     g.add(winBand);
+    // Sloped windshield, destination board, bumpers and mirrors (front = -Z)
+    const shield = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.85, 0.08), GLASS_MAT);
+    shield.position.set(0, 2.0, -d / 2 - 0.02);
+    shield.rotation.x = 0.32;
+    g.add(shield);
+    const dest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.06), new THREE.MeshStandardMaterial({ color: 0xffb020, roughness: 0.4, emissive: 0x442a00 }));
+    dest.position.set(0, 2.62, -d / 2 - 0.03);
+    g.add(dest);
+    const bumperMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.7 });
+    for (const fz of [-1, 1]) {
+      const bump = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.32, 0.22), bumperMat);
+      bump.position.set(0, 0.62, fz * (d / 2 + 0.08));
+      g.add(bump);
+    }
+    for (const sx of [-1, 1]) {
+      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.2), bumperMat);
+      mir.position.set(sx * (w / 2 + 0.16), 2.15, -d / 2 + 0.25);
+      g.add(mir);
+    }
     // Signature red lethal underglow!
     const underglow = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.8, d + 1.6), RED_GLOW_MAT);
     underglow.rotation.x = -Math.PI / 2;
@@ -88,6 +168,26 @@ export function createTrafficMesh(kind: VehicleKind): { mesh: THREE.Group; w: nu
     const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.28, 4.45), new THREE.MeshBasicMaterial({ color: 0xffcb1f }));
     trim.position.set(0, 2.55, 1.1);
     g.add(trim);
+    // Cab windshield, grille, bumper, mirrors, side fuel tank (front = -Z)
+    const cabShield = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.8, 0.08), GLASS_MAT);
+    cabShield.position.set(0, 1.95, -3.22);
+    cabShield.rotation.x = 0.18;
+    g.add(cabShield);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 0.1), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.35, metalness: 0.7 }));
+    grille.position.set(0, 0.95, -3.24);
+    g.add(grille);
+    const tbump = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.3, 0.22), new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.7 }));
+    tbump.position.set(0, 0.55, -3.3);
+    g.add(tbump);
+    for (const sx of [-1, 1]) {
+      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.22), new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.6 }));
+      mir.position.set(sx * 1.28, 2.0, -3.05);
+      g.add(mir);
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0xb9c0c7, roughness: 0.3, metalness: 0.8 }));
+      tank.rotation.x = Math.PI / 2;
+      tank.position.set(sx * 1.05, 0.72, -0.9);
+      g.add(tank);
+    }
     const underglow = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.6, d + 1.5), RED_GLOW_MAT);
     underglow.rotation.x = -Math.PI / 2;
     underglow.position.y = 0.06;
@@ -123,6 +223,13 @@ export function createTrafficMesh(kind: VehicleKind): { mesh: THREE.Group; w: nu
     const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.48, d * 0.35), GLASS_MAT);
     band.position.set(0, 1.48, -1.1);
     g.add(band);
+    const vShield = new THREE.Mesh(new THREE.BoxGeometry(w - 0.25, 0.75, 0.08), GLASS_MAT);
+    vShield.position.set(0, 1.35, -d / 2 - 0.02);
+    vShield.rotation.x = 0.3;
+    g.add(vShield);
+    const vbump = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.28, 0.2), new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.7 }));
+    vbump.position.set(0, 0.5, -d / 2 - 0.06);
+    g.add(vbump);
     wheels = addWheels(g, [[-0.9, -1.35], [0.9, -1.35], [-0.9, 1.35], [0.9, 1.35]], 0.35, 0.22);
   } else if (kind === 'cng') {
     // Classic Dhaka Green CNG Auto-Rickshaw

@@ -348,6 +348,7 @@ export class GeoWorldManager {
         ['shop', `${BASE}assets/environment/shops/tea_shop.glb`],
         ['grocery', `${BASE}assets/environment/shops/grocery.glb`],
         ['restaurant', `${BASE}assets/environment/shops/restaurant.glb`],
+        ['tree', `${BASE}assets/environment/vegetation/tree.glb`],
         ['cables', `${BASE}assets/environment/infrastructure/cables.glb`],
       ];
       this.templates = new Map();
@@ -575,6 +576,19 @@ export class GeoWorldManager {
         coil.position.set(x2, 0.8, z2 + 0.3);
         g.add(coil);
       };
+      const cableMat = new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.7 });
+      const addCable = (x1: number, z1: number, x2: number, z2: number) => {
+        const pts = [
+          new THREE.Vector3(x1, 1.15, z1 + 0.35),
+          new THREE.Vector3((x1 + x2) / 2, 0.3, (z1 + z2) / 2 + 0.35),
+          new THREE.Vector3(x2, 0.95, z2),
+        ];
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.035, 5), cableMat);
+        g.add(tube);
+        const plug = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.22), cableMat);
+        plug.position.set(x2, 0.92, z2);
+        g.add(plug);
+      };
 
       if (spot.type === 'shop') {
         // Small roadside charging shop.
@@ -591,6 +605,7 @@ export class GeoWorldManager {
         addBox(this.propMats.get('poleDark') ?? bodyMat, 0.55, 0.35, 0.4, 1.7, 0.18, 0.7);
         addBox(this.propMats.get('poleDark') ?? bodyMat, 0.55, 0.35, 0.4, 1.7, 0.53, 0.7, 0.3);
         parkedAuto('autoYellow', 1.4, 2.6, 0.35);
+        addCable(-1.9, 0.9, 1.05, 2.25);
         addPadAndLines(1, 2.6);
       } else if (spot.type === 'garage') {
         // Medium covered charging garage with 3 bays.
@@ -604,6 +619,8 @@ export class GeoWorldManager {
         addCabinet(2.6, -1.6);
         parkedAuto('autoGreen', -2.0, 1.2, 0.08);
         parkedAuto('autoYellow', 1.6, 1.6, -0.14);
+        addCable(-2.6, -1.6, -2.0, 1.35);
+        addCable(2.6, -1.6, 1.6, 1.75);
         addPadAndLines(3, 6.4);
       } else {
         // Large dedicated fast-charge station, 4 bays.
@@ -620,6 +637,9 @@ export class GeoWorldManager {
         parkedAuto('autoYellow', -2.6, 1.4, 0.05);
         parkedAuto('autoGreen', 0.4, 1.2, -0.06);
         parkedAuto('autoYellow', 3.0, 1.8, 0.18);
+        addCable(-3.4, -2.0, -2.6, 1.55);
+        addCable(-1.2, -2.0, 0.4, 1.35);
+        addCable(3.4, -2.0, 3.0, 1.95);
         addPadAndLines(4, 8.8);
       }
       this.root.add(g);
@@ -1175,7 +1195,21 @@ export class GeoWorldManager {
         else if (kind === 'cart') foodCart();
         else if (kind === 'bus') busStop();
         else if (kind === 'bench') bench();
-        else if (kind === 'tree') treeProp();
+        else if (kind === 'tree') {
+          const treeTpl = this.templates?.get('tree');
+          const useTree = !!treeTpl && Math.abs(Math.round(x * 7) + Math.round(z * 11)) % 5 < 3;
+          if (useTree) {
+            const s = 4.8 / Math.max(0.1, treeTpl!.size.y);
+            const m4 = new THREE.Matrix4().compose(
+              new THREE.Vector3(x, 0, z),
+              new THREE.Quaternion().setFromEuler(new THREE.Euler(0, pry, 0)),
+              new THREE.Vector3(s, s, s),
+            );
+            placeTemplate('tree', m4);
+          } else {
+            treeProp();
+          }
+        }
         else if (kind === 'pole') poleLamp();
         else if (kind === 'stand') rickshawStand();
         else if (kind === 'sign') {

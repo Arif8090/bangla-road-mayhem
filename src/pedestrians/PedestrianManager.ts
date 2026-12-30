@@ -142,10 +142,21 @@ export function buildPedestrianMesh(kind: PedestrianKind): PedestrianParts {
   const botMat = new THREE.MeshStandardMaterial({ color: botColor, roughness: 0.9 });
 
   const legH = 0.7;
-  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, legH, 0.16), botMat);
-  leftLeg.position.set(-0.11, legH / 2, 0);
-  const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, legH, 0.16), botMat);
-  rightLeg.position.set(0.11, legH / 2, 0);
+  // Pivot at the hip so the walk swing rotates from the top (not mid-leg).
+  const legGeo = new THREE.BoxGeometry(0.16, legH, 0.17);
+  legGeo.translate(0, -legH / 2, 0);
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.85 });
+  const shoeGeo = new THREE.BoxGeometry(0.14, 0.09, 0.27);
+  const leftLeg = new THREE.Mesh(legGeo, botMat);
+  leftLeg.position.set(-0.11, legH, 0);
+  const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+  leftShoe.position.set(0, -legH + 0.045, 0.05);
+  leftLeg.add(leftShoe);
+  const rightLeg = new THREE.Mesh(legGeo, botMat);
+  rightLeg.position.set(0.11, legH, 0);
+  const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+  rightShoe.position.set(0, -legH + 0.045, 0.05);
+  rightLeg.add(rightShoe);
   g.add(leftLeg, rightLeg);
 
   if (skirt) {
@@ -156,17 +167,23 @@ export function buildPedestrianMesh(kind: PedestrianKind): PedestrianParts {
 
   const torsoH = longTop ? 0.82 : 0.58;
   const torsoY = longTop ? 0.82 : 0.96;
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, torsoH, 0.24), topMat);
+  // Tapered rounded torso (shoulders narrower than hips) instead of a plain box.
+  const torsoGeo = new THREE.CylinderGeometry(0.195, 0.235, torsoH, 8);
+  torsoGeo.scale(1, 1, 0.62);
+  const torso = new THREE.Mesh(torsoGeo, topMat);
   torso.position.set(0, torsoY, 0);
   torso.castShadow = true;
   g.add(torso);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.14, 6), skin);
+  neck.position.set(0, torsoY + torsoH / 2 + 0.04, 0);
+  g.add(neck);
 
   if (kind === 'office') {
     const tie = new THREE.Mesh(
       new THREE.BoxGeometry(0.09, 0.34, 0.03),
       new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 }),
     );
-    tie.position.set(0, torsoY + 0.08, 0.135);
+    tie.position.set(0, torsoY + 0.08, 0.155);
     g.add(tie);
     const bag = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.32), new THREE.MeshStandardMaterial({ color: 0x78350f }));
     bag.position.set(-0.3, torsoY - 0.12, 0);
@@ -178,35 +195,38 @@ export function buildPedestrianMesh(kind: PedestrianKind): PedestrianParts {
         new THREE.BoxGeometry(0.3, 0.42, 0.14),
         new THREE.MeshStandardMaterial({ color: pick([0xdc2626, 0x2563eb, 0x059669]) }),
       );
-      pack.position.set(0, torsoY + 0.05, -0.19);
+      pack.position.set(0, torsoY + 0.05, -0.175);
       g.add(pack);
     }
   }
 
-  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), topMat);
-  leftArm.position.set(-0.29, torsoY + 0.02, 0);
-  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), topMat);
-  rightArm.position.set(0.29, torsoY + 0.02, 0);
+  // Pivot at the shoulder so arm swing rotates from the top.
+  const armGeo = new THREE.BoxGeometry(0.12, 0.52, 0.12);
+  armGeo.translate(0, -0.26, 0);
+  const leftArm = new THREE.Mesh(armGeo, topMat);
+  leftArm.position.set(-0.27, torsoY + torsoH / 2 - 0.06, 0);
+  const rightArm = new THREE.Mesh(armGeo, topMat);
+  rightArm.position.set(0.27, torsoY + torsoH / 2 - 0.06, 0);
   // Hands (skin tips) + phone in right hand + shopping bag in left.
   const handGeo = new THREE.BoxGeometry(0.11, 0.12, 0.11);
   const lh = new THREE.Mesh(handGeo, skin);
-  lh.position.set(0, -0.3, 0);
+  lh.position.set(0, -0.56, 0);
   leftArm.add(lh);
   const rh = new THREE.Mesh(handGeo, skin);
-  rh.position.set(0, -0.3, 0);
+  rh.position.set(0, -0.56, 0);
   rightArm.add(rh);
   const phone = new THREE.Mesh(
     new THREE.BoxGeometry(0.09, 0.16, 0.03),
     new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35 }),
   );
-  phone.position.set(0, -0.34, 0.07);
+  phone.position.set(0, -0.6, 0.07);
   rightArm.add(phone);
   if (Math.random() < 0.3 && kind !== 'worker' && kind !== 'police') {
     const bag = new THREE.Mesh(
       new THREE.BoxGeometry(0.2, 0.26, 0.14),
       new THREE.MeshStandardMaterial({ color: pick([0xf59e0b, 0xef4444, 0xf8fafc]) }),
     );
-    bag.position.set(0, -0.48, 0.02);
+    bag.position.set(0, -0.74, 0.02);
     leftArm.add(bag);
   }
   g.add(leftArm, rightArm);

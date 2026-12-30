@@ -117,6 +117,45 @@ export class ProceduralTextures {
     ctx.lineTo(148, 180);
     ctx.stroke();
 
+    // Potholes: dark sunken ellipses with a pale broken rim
+    const potholes: Array<[number, number, number]> = [[150, 300, 26], [390, 180, 20], [240, 430, 30], [455, 360, 16]];
+    for (const [px, py, pr] of potholes) {
+      ctx.fillStyle = 'rgba(122,114,99,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, pr + 5, pr * 0.72 + 4, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(35,37,39,0.88)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, pr, pr * 0.72, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(90,95,100,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(px - pr * 0.25, py - pr * 0.2, pr * 0.4, pr * 0.25, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Branching cracks + dark oil stains
+    ctx.strokeStyle = 'rgba(18,19,21,0.32)';
+    ctx.lineWidth = 1.1;
+    for (const [sx, sy] of [[330, 60], [80, 380], [420, 470]] as Array<[number, number]>) {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 14, sy + 22);
+      ctx.lineTo(sx + 8, sy + 42);
+      ctx.moveTo(sx + 14, sy + 22);
+      ctx.lineTo(sx + 34, sy + 32);
+      ctx.stroke();
+    }
+    for (const [ox, oy, orr] of [[210, 140, 34], [360, 300, 26]] as Array<[number, number, number]>) {
+      const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, orr);
+      grad.addColorStop(0, 'rgba(12,13,15,0.5)');
+      grad.addColorStop(1, 'rgba(12,13,15,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(ox, oy, orr, orr * 0.7, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Wet patch roughness hint
     rctx.fillStyle = '#555555';
     rctx.beginPath();

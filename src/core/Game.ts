@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ChargerLocation, GamePhase, InputState, MissionDef, RunSummary } from '../types';
 import { PassengerSystem, PassengerTrip } from '../gameplay/PassengerSystem';
 import { InteractionDialog, DialogButton } from '../ui/InteractionDialog';
 import { EconomyPanel } from '../ui/EconomyPanel';
 import { PASSENGER_SEATS, chargingCostPerPct, chargingCostEstimate, makeTransactionId } from '../config/economy';
 import { PaxDestMark } from '../minimap/Minimap';
-import { TrafficUnit } from '../traffic/TrafficVehicle';
+import { TrafficUnit, setTrafficTemplate } from '../traffic/TrafficVehicle';
 import { GeoWorldManager } from '../geo/GeoWorldManager';
 import { GeoTrafficManager } from '../traffic/GeoTrafficManager';
 import { GeoNavigation, NavUpdate } from '../geo/GeoNavigation';
@@ -163,6 +164,7 @@ export class Game {
 
     this.damage = new VehicleDamage(this.sceneMgr.scene);
     this.traffic = new TrafficManager(this.sceneMgr.scene, this.save.data.settings.trafficDensity);
+    void this.preloadTrafficTemplates();
     this.pedestrians = new PedestrianManager(this.sceneMgr.scene, this.save.data.settings.graphics);
     this.missions = new MissionManager(this.sceneMgr.scene);
 
@@ -1290,6 +1292,30 @@ export class Game {
         return;
       }
       this.openPassengerOffer(offer.actorId);
+    }
+  }
+
+  /** Loads Forge car + rickshaw GLBs as traffic templates (procedural fallback until ready). */
+  private async preloadTrafficTemplates(): Promise<void> {
+    const base = import.meta.env.BASE_URL || './';
+    const loader = new GLTFLoader();
+    try {
+      const car = await loader.loadAsync(`${base}assets/vehicles/traffic/car.glb`);
+      setTrafficTemplate('car', car.scene);
+    } catch {
+      /* procedural cars remain */
+    }
+    try {
+      const rick = await loader.loadAsync(`${base}assets/vehicles/auto_rickshaw/auto_rickshaw_lod1.glb`);
+      const toRemove: THREE.Object3D[] = [];
+      rick.scene.traverse((o) => {
+        if (/nitro|underglow|flame/i.test(o.name)) toRemove.push(o);
+      });
+      for (const o of toRemove) o.removeFromParent();
+      setTrafficTemplate('auto', rick.scene);
+      setTrafficTemplate('cng', rick.scene);
+    } catch {
+      /* procedural autos remain */
     }
   }
 
