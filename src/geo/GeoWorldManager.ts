@@ -4,6 +4,7 @@ import { CollisionBox, ChargerLocation } from '../types';
 import { ProceduralTextures } from '../world/ProceduralTextures';
 import { RoadGraph, GeoEdge } from './RoadGraph';
 import { latLonToWorld } from './GeoCoordinates';
+import { registerCSMMaterial } from '../core/Renderer';
 
 export const GEO_DECK_Y = 5.2;
 
@@ -242,10 +243,19 @@ export class GeoWorldManager {
       ['glassDark', new THREE.MeshStandardMaterial({ color: 0x263847, roughness: 0.2, metalness: 0.4 })],
     ];
     for (const [key, mat] of propDefs) this.propMats.set(key, mat);
+    // Register shared receiver materials for cascaded shadows (CSM)
+    registerCSMMaterial(this.roadMat);
+    registerCSMMaterial(this.sidewalkMat);
+    registerCSMMaterial(this.curbMat);
+    registerCSMMaterial(this.drainMat);
+    registerCSMMaterial(this.templateMaterial);
+    for (const m of this.propMats.values()) registerCSMMaterial(m);
     this.signMats = textures.shopSignTextures.map((t) => new THREE.MeshBasicMaterial({ map: t }));
 
     this.concreteMat = new THREE.MeshStandardMaterial({ color: 0xb0aca2, roughness: 0.9 });
+    registerCSMMaterial(this.concreteMat);
     this.girderMat = new THREE.MeshStandardMaterial({ color: 0x8d8a82, roughness: 0.9 });
+    registerCSMMaterial(this.girderMat);
     this.roofMat = new THREE.MeshStandardMaterial({ color: 0x59544c, roughness: 0.95 });
     this.waterMat = new THREE.MeshStandardMaterial({
       map: textures.waterTex, transparent: true, opacity: 0.92, roughness: 0.18, metalness: 0.32,
@@ -256,7 +266,9 @@ export class GeoWorldManager {
       clone.wrapS = THREE.RepeatWrapping;
       clone.wrapT = THREE.RepeatWrapping;
       clone.needsUpdate = true;
-      this.facadeMats.push(new THREE.MeshStandardMaterial({ map: clone, roughness: 0.86, metalness: 0.04 }));
+      const fm = new THREE.MeshStandardMaterial({ map: clone, roughness: 0.86, metalness: 0.04 });
+      registerCSMMaterial(fm);
+      this.facadeMats.push(fm);
     }
 
     // Destination beacon (navigation)

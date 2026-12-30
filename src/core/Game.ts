@@ -1838,6 +1838,9 @@ export class Game {
       this.saveSessionSnapshot();
     }
 
+    // Update cascaded shadow maps (official Three.js CSM)
+    this.renderer.updateShadows?.(this.cameraMgr.camera, this.sceneMgr.sun);
+
     this.renderer.render(this.sceneMgr.scene, this.cameraMgr.camera);
   }
 }

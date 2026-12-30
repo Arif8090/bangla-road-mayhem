@@ -11,6 +11,7 @@ export interface ActiveRenderer {
   applyPreset(preset: GraphicsPreset): void;
   dispose(): void;
   initPostScene(scene: THREE.Scene, camera: THREE.Camera, sun: THREE.DirectionalLight): void;
+  updateShadows?(camera: THREE.Camera, sun: THREE.DirectionalLight): void;
 }
 
 interface PresetConfig {
@@ -18,22 +19,43 @@ interface PresetConfig {
   shadowEnabled: boolean;
   shadowSize: number;
   exposure: number;
-  ssaoEnabled: boolean;
-  ssaoRadius: number;
   envIntensity: number;
   cascadeCount: number;
+  cascadeFar: number;
 }
 
 export const GRAPHICS_CONFIGS: Record<GraphicsPreset, PresetConfig> = {
-  low: { pixelRatioCap: 1.0, shadowEnabled: false, shadowSize: 512, exposure: 1.04, ssaoEnabled: false, ssaoRadius: 0, envIntensity: 0.6, cascadeCount: 1 },
-  medium: { pixelRatioCap: 1.25, shadowEnabled: true, shadowSize: 1024, exposure: 1.06, ssaoEnabled: false, ssaoRadius: 0.28, envIntensity: 0.85, cascadeCount: 2 },
-  high: { pixelRatioCap: 1.5, shadowEnabled: true, shadowSize: 2048, exposure: 1.08, ssaoEnabled: false, ssaoRadius: 0.35, envIntensity: 1.0, cascadeCount: 3 },
-  ultra: { pixelRatioCap: 2.0, shadowEnabled: true, shadowSize: 2048, exposure: 1.12, ssaoEnabled: false, ssaoRadius: 0.42, envIntensity: 1.15, cascadeCount: 4 },
+  low:    { pixelRatioCap: 1.0,  shadowEnabled: false, shadowSize: 512,   exposure: 1.04, envIntensity: 0.6,  cascadeCount: 1, cascadeFar: 100 },
+  medium: { pixelRatioCap: 1.25, shadowEnabled: true,  shadowSize: 1024,  exposure: 1.06, envIntensity: 0.85, cascadeCount: 2, cascadeFar: 180 },
+  high:   { pixelRatioCap: 1.5,  shadowEnabled: true,  shadowSize: 2048,  exposure: 1.08, envIntensity: 1.0,  cascadeCount: 3, cascadeFar: 250 },
+  ultra:  { pixelRatioCap: 2.0,  shadowEnabled: true,  shadowSize: 2048,  exposure: 1.12, envIntensity: 1.15, cascadeCount: 4, cascadeFar: 300 },
 };
 
 let pmremGenerator: THREE.PMREMGenerator | null = null;
-let envMap: THREE.Texture | null = null;
-let csm: { update: (camera: THREE.Camera, sun: THREE.DirectionalLight) => void; dispose: () => void } | null = null;
+let csmInstance: { update: (camera: THREE.Camera) => void; dispose: () => void; csm: any } | null = null;
+const csmPendingMaterials = new Set<THREE.Material>();
+
+/** Registers a material so CSM injects cascaded shadows into it (call for shared materials). */
+export function registerCSMMaterial(mat: THREE.Material): void {
+  if (csmInstance?.csm) {
+    try { csmInstance.csm.setupMaterial(mat); } catch { /* incompatible material — skip */ }
+  } else {
+    csmPendingMaterials.add(mat);
+  }
+}
+
+function flushCSMMaterials(): void {
+  if (!csmInstance?.csm) return;
+  for (const m of csmPendingMaterials) {
+    try { csmInstance.csm.setupMaterial(m); } catch { /* skip incompatible */ }
+  }
+  csmPendingMaterials.clear();
+}
+
+async function loadCSM() {
+  const { CSM } = await import('three/addons/csm/CSM.js');
+  return CSM;
+}
 
 function buildPMREM(renderer: THREE.WebGLRenderer | WebGPURenderer, intensity: number): THREE.Texture {
   if (!pmremGenerator) pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -59,39 +81,32 @@ function buildPMREM(renderer: THREE.WebGLRenderer | WebGPURenderer, intensity: n
   const tex = rt.texture;
   tex.mapping = THREE.EquirectangularReflectionMapping as any;
   tex.colorSpace = THREE.SRGBColorSpace;
-  (tex as any).intensity = intensity;
   return tex;
 }
 
-function setupCascadedShadows(renderer: THREE.WebGLRenderer, sun: THREE.DirectionalLight, cfg: PresetConfig) {
-  if (!cfg.shadowEnabled) return { update: () => {}, dispose: () => {} };
-  const cascades = Math.min(cfg.cascadeCount, 4);
-  const cascadeSizes = [512, 1024, 2048, 2048].slice(0, cascades);
-  const maps: THREE.WebGLRenderTarget[] = [];
-  for (let i = 0; i < cascades; i++) {
-    const rt = new THREE.WebGLRenderTarget(cascadeSizes[i], cascadeSizes[i], { type: THREE.HalfFloatType, depthBuffer: true });
-    rt.texture.name = `CSM_${i}`; maps.push(rt);
-  }
-  const splitLambda = 0.92;
-  const camera = sun.shadow.camera;
-  camera.near = 0.5; camera.far = 220;
-  camera.left = -60; camera.right = 60; camera.top = 60; camera.bottom = -60;
-  const splitDepth: number[] = [];
-  for (let i = 0; i < cascades; i++) {
-    const p = (i + 1) / cascades;
-    const log = camera.near * Math.pow(camera.far / camera.near, p);
-    const uniform = camera.near + (camera.far - camera.near) * p;
-    splitDepth.push(THREE.MathUtils.lerp(log, uniform, splitLambda));
-  }
-  return {
-    update(cam: THREE.Camera, sunLight: THREE.DirectionalLight) {
-      const target = cam.position.clone(); target.y = 0;
-      sunLight.position.lerp(target.clone().add(new THREE.Vector3(60, 80, 40)), 0.15);
-      sunLight.target.position.copy(target);
-      camera.updateMatrixWorld(true);
-    },
-    dispose() { maps.forEach(m => m.dispose()); },
-  };
+function setupOfficialCSM(renderer: THREE.WebGLRenderer | WebGPURenderer, sun: THREE.DirectionalLight, cfg: PresetConfig) {
+  if (!cfg.shadowEnabled) return { update: () => {}, dispose: () => {}, csm: null };
+  return loadCSM().then(CSM => {
+    const csm = new CSM({
+      maxFar: cfg.cascadeFar,
+      cascades: cfg.cascadeCount,
+      mode: 'practical',
+      parent: sun,
+      shadowMapSize: cfg.shadowSize,
+      lightDirection: new THREE.Vector3(0.5, -1, 0.3).normalize(),
+      camera: new THREE.PerspectiveCamera(),
+    });
+    sun.shadow.camera.near = 0.5;
+    sun.shadow.camera.far = cfg.cascadeFar;
+    return {
+      update(camera: THREE.Camera) {
+        csm.camera = camera;
+        csm.update();
+      },
+      dispose() { csm.dispose(); },
+      csm,
+    };
+  });
 }
 
 export async function createRenderer(
@@ -124,7 +139,7 @@ export async function createRenderer(
         wgpu.toneMapping = THREE.ACESFilmicToneMapping;
         wgpu.toneMappingExposure = cfg.exposure;
         wgpu.shadowMap.enabled = cfg.shadowEnabled;
-        wgpu.shadowMap.type = THREE.PCFSoftShadowMap;
+        wgpu.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap removed in WebGPU
         await wgpu.init();
 
         let postInited = false;
@@ -139,14 +154,18 @@ export async function createRenderer(
             wgpu.shadowMap.enabled = c.shadowEnabled;
             wgpu.toneMappingExposure = c.exposure;
           },
-          initPostScene(scene: THREE.Scene, camera: THREE.Camera, sun: THREE.DirectionalLight) {
+          async initPostScene(scene: THREE.Scene, camera: THREE.Camera, sun: THREE.DirectionalLight) {
             if (postInited) return; postInited = true;
-            envMap = buildPMREM(wgpu as any, cfg.envIntensity);
+            const envMap = buildPMREM(wgpu as any, cfg.envIntensity);
             scene.environment = envMap;
-            (scene as any).environmentIntensity = cfg.envIntensity;
-            csm = setupCascadedShadows(wgpu as any, sun, cfg);
+            scene.environmentIntensity = cfg.envIntensity;
+            csmInstance = await setupOfficialCSM(wgpu as any, sun, cfg);
+            flushCSMMaterials();
           },
-          dispose() { wgpu.dispose(); pmremGenerator?.dispose(); csm?.dispose(); },
+          updateShadows(camera: THREE.Camera, sun: THREE.DirectionalLight) {
+            csmInstance?.update(camera);
+          },
+          dispose() { wgpu.dispose(); pmremGenerator?.dispose(); csmInstance?.dispose(); },
         };
       }
     } catch (err) {
@@ -180,13 +199,17 @@ export async function createRenderer(
       gl.shadowMap.enabled = c.shadowEnabled;
       gl.toneMappingExposure = c.exposure;
     },
-    initPostScene(scene: THREE.Scene, camera: THREE.Camera, sun: THREE.DirectionalLight) {
+    async initPostScene(scene: THREE.Scene, camera: THREE.Camera, sun: THREE.DirectionalLight) {
       if (postInited) return; postInited = true;
-      envMap = buildPMREM(gl as any, cfg.envIntensity);
+      const envMap = buildPMREM(gl as any, cfg.envIntensity);
       scene.environment = envMap;
-      (scene as any).environmentIntensity = cfg.envIntensity;
-      csm = setupCascadedShadows(gl as any, sun, cfg);
+      scene.environmentIntensity = cfg.envIntensity;
+      csmInstance = await setupOfficialCSM(gl as any, sun, cfg);
+      flushCSMMaterials();
     },
-    dispose() { gl.dispose(); pmremGenerator?.dispose(); csm?.dispose(); },
+    updateShadows(camera: THREE.Camera, sun: THREE.DirectionalLight) {
+      csmInstance?.update(camera);
+    },
+    dispose() { gl.dispose(); pmremGenerator?.dispose(); csmInstance?.dispose(); },
   };
 }
