@@ -1,0 +1,170 @@
+{
+  "meta": {
+    "title": "Dhaka Tea Shop Interior Cutaway",
+    "slug": "dhaka_tea_shop_interior",
+    "variant": "B",
+    "pacing_profile": "calm_cinematic",
+    "fps": 30,
+    "total_frames": 540,
+    "width": 1080,
+    "height": 1920,
+    "motion_blur": true,
+    "shutter": 0.5,
+    "exposure": 0.0,
+    "caption_style": "A_bold"
+  },
+  "world": {
+    "seed": 5,
+    "sky_top": "#3a6db0",
+    "sky_mid": "#6f9fd0",
+    "sky_horizon": "#cfe0ee",
+    "sky_strength": 1.05,
+    "cloud_amount": 0.3,
+    "sun_azimuth_deg": 34.0,
+    "sun_elevation_deg": 42.0,
+    "sun_energy": 3.8,
+    "far_ground": true,
+    "far_ground_material": "far_grass",
+    "far_hills": false,
+    "section": {
+      "x": [-7.0, 7.0],
+      "z": [-2.4, 0.0],
+      "cavity_depth": 3.4,
+      "back_depth": 6.0,
+      "material": "brick",
+      "surface_material": "concrete",
+      "topsoil_material": "topsoil"
+    },
+    "scenery": []
+  },
+  "cavities": [
+    { "id": "shop_room", "x": [-2.7, 2.7], "z": [-1.9, 0.0], "open_frame": 1 },
+    { "id": "upper_room", "x": [-2.7, 2.7], "z": [0.0, 0.0], "open_frame": 1 }
+  ],
+  "camera": {
+    "fov_vertical_deg": 48.0,
+    "use_dof": false,
+    "loop_to_frame0": true,
+    "stations": [
+      { "frame": 1,   "loc": [-0.5, -12.5, 1.6], "target": [0.0, 0.4, 0.9], "ease": "linear" },
+      { "frame": 90,  "loc": [0.2, -11.8, 1.5],  "target": [0.0, 0.4, 0.9], "ease": "linear" },
+      { "frame": 160, "loc": [2.2, -13.2, 2.0],  "target": [0.1, 0.4, 0.8], "ease": "smootherstep" },
+      { "frame": 230, "loc": [1.8, -12.6, 1.9],  "target": [0.1, 0.4, 0.85], "ease": "linear" },
+      { "frame": 300, "loc": [-1.4, -9.8, 1.2],  "target": [0.0, 0.4, 1.0], "ease": "smootherstep" },
+      { "frame": 360, "loc": [-0.9, -9.4, 1.15], "target": [0.0, 0.4, 1.0], "ease": "linear" },
+      { "frame": 420, "loc": [1.2, -10.6, 1.7],  "target": [0.1, 0.4, 1.5], "ease": "smootherstep" },
+      { "frame": 495, "loc": [-0.5, -12.8, 1.55], "target": [0.0, 0.4, 0.95], "ease": "smootherstep" },
+      { "frame": 540, "loc": [-0.5, -12.5, 1.6], "target": [0.0, 0.4, 0.9], "ease": "linear" }
+    ]
+  },
+  "objects": [
+    { "id": "ShopFloor", "type": "box", "pos": [0, 0.9, -0.08], "size": [5.6, 3.6, 0.16], "material": "concrete",
+      "anim": { "kind": "extrude_z", "start": 40, "duration": 18 } },
+    { "id": "BackWall", "type": "box", "pos": [0, 2.55, 1.5], "size": [5.6, 0.22, 3.0], "material": "brick",
+      "anim": { "kind": "extrude_z", "start": 58, "duration": 20 } },
+    { "id": "LeftWall", "type": "box", "pos": [-2.7, 0.9, 1.5], "size": [0.22, 3.4, 3.0], "material": "brick",
+      "anim": { "kind": "extrude_z", "start": 66, "duration": 20 } },
+    { "id": "RightWall", "type": "box", "pos": [2.7, 0.9, 1.5], "size": [0.22, 3.4, 3.0], "material": "brick",
+      "anim": { "kind": "extrude_z", "start": 74, "duration": 20 } },
+    { "id": "SignBoard", "type": "box", "pos": [0, -0.55, 2.85], "size": [4.6, 0.14, 0.62], "material": "yellow_accent",
+      "anim": { "kind": "drop", "start": 84, "duration": 14, "drop_height": 1.4 } },
+    { "id": "SignOutline", "type": "tube_outline", "x": [-2.35, 2.35], "z": [2.5, 3.2], "y": -0.62, "radius": 0.045, "material": "naming_gold",
+      "anim": { "kind": "draw_outline", "start": 300, "duration": 26, "wipe_start": 360, "wipe_duration": 14 } },
+
+    { "id": "ShelfUnit", "type": "composite", "pos": [0, 2.1, 0], "anim": { "kind": "drop", "start": 120, "duration": 14, "drop_height": 1.6 },
+      "children": [
+        { "id": "ShelfBack", "type": "box", "pos": [0, 0.12, 1.05], "size": [3.6, 0.08, 2.1], "material": "timber" },
+        { "id": "Shelf1", "type": "box", "pos": [0, 0, 0.55], "size": [3.6, 0.42, 0.06], "material": "plank" },
+        { "id": "Shelf2", "type": "box", "pos": [0, 0, 1.15], "size": [3.6, 0.42, 0.06], "material": "plank" },
+        { "id": "Shelf3", "type": "box", "pos": [0, 0, 1.75], "size": [3.6, 0.42, 0.06], "material": "plank" },
+        { "id": "Jar1", "type": "cylinder", "pos": [-1.4, -0.05, 0.72], "radius": 0.11, "depth": 0.26, "material": "red_accent" },
+        { "id": "Jar2", "type": "cylinder", "pos": [-1.0, -0.05, 0.72], "radius": 0.11, "depth": 0.26, "material": "yellow_accent" },
+        { "id": "Jar3", "type": "cylinder", "pos": [-0.6, -0.05, 0.72], "radius": 0.11, "depth": 0.26, "material": "blue_accent" },
+        { "id": "Box1", "type": "box", "pos": [0.3, -0.05, 0.72], "size": [0.34, 0.3, 0.3], "bevel": 0.02, "material": "hat_ochre" },
+        { "id": "Box2", "type": "box", "pos": [0.75, -0.05, 0.72], "size": [0.3, 0.28, 0.26], "bevel": 0.02, "material": "olive" },
+        { "id": "Jar4", "type": "cylinder", "pos": [-1.2, -0.05, 1.32], "radius": 0.1, "depth": 0.24, "material": "blue_accent" },
+        { "id": "Jar5", "type": "cylinder", "pos": [-0.8, -0.05, 1.32], "radius": 0.1, "depth": 0.24, "material": "red_accent" },
+        { "id": "Tin1", "type": "cylinder", "pos": [0.9, -0.05, 1.3], "radius": 0.09, "depth": 0.2, "material": "steel" },
+        { "id": "Tin2", "type": "cylinder", "pos": [1.25, -0.05, 1.3], "radius": 0.09, "depth": 0.2, "material": "steel" }
+      ]
+    },
+    { "id": "Counter", "type": "composite", "pos": [0, 0.55, 0], "anim": { "kind": "drop", "start": 150, "duration": 14, "drop_height": 1.2 },
+      "children": [
+        { "id": "CounterBody", "type": "box", "pos": [0, 0, 0.5], "size": [3.2, 0.65, 1.0], "bevel": 0.03, "material": "timber" },
+        { "id": "CounterGlass", "type": "box", "pos": [0, -0.05, 1.12], "size": [3.0, 0.55, 0.22], "material": "glass" },
+        { "id": "CounterTop", "type": "box", "pos": [0, 0, 1.26], "size": [3.3, 0.7, 0.06], "material": "plank" },
+        { "id": "Kettle", "type": "cylinder", "pos": [-1.1, 0, 1.42], "radius": 0.13, "radius2": 0.09, "depth": 0.24, "material": "steel" },
+        { "id": "Cups", "type": "cylinder", "pos": [-0.5, 0, 1.36], "radius": 0.16, "radius2": 0.12, "depth": 0.12, "material": "shirt_cream" }
+      ]
+    },
+    { "id": "Fridge", "type": "box", "pos": [2.15, 1.55, 0.95], "size": [0.95, 0.85, 1.9], "bevel": 0.04, "material": "white_soft",
+      "anim": { "kind": "pop", "start": 180 } },
+    { "id": "FridgeLight", "type": "box", "pos": [2.15, 1.1, 1.55], "size": [0.7, 0.06, 0.1], "material": "console_cyan",
+      "anim": { "kind": "pop", "start": 186 } },
+    { "id": "HangingLamp", "type": "composite", "pos": [-0.6, 0.7, 2.9], "anim": { "kind": "pop", "start": 200 },
+      "children": [
+        { "id": "LampCord", "type": "cylinder", "pos": [0, 0, -0.18], "radius": 0.014, "depth": 0.36, "material": "charcoal" },
+        { "id": "LampShade", "type": "cylinder", "pos": [0, 0, -0.4], "radius": 0.2, "radius2": 0.07, "depth": 0.12, "material": "charcoal" },
+        { "id": "LampBulb", "type": "sphere", "pos": [0, 0, -0.48], "radius": 0.06, "material": "bulb_emit" }
+      ]
+    },
+    { "id": "ShopLight", "type": "point_light", "pos": [-0.6, 0.7, 2.5], "color": "#ffd3a6", "energy": 70.0, "on_frame": 204 },
+
+    { "id": "Staircase", "type": "ladder", "pos": [-2.15, 1.5, 1.6], "rot_deg": [0, -18, 0], "height": 3.0, "width": 0.85, "rungs": 10, "material": "steel",
+      "anim": { "kind": "drop", "start": 240, "duration": 14, "drop_height": 1.4 } },
+    { "id": "UpperFloor", "type": "box", "pos": [-1.1, 1.6, 2.95], "size": [3.2, 3.2, 0.16], "material": "concrete",
+      "anim": { "kind": "extrude_z", "start": 262, "duration": 18 } },
+    { "id": "UpperBed", "type": "composite", "pos": [-1.5, 1.9, 3.03], "anim": { "kind": "pop", "start": 300 },
+      "children": [
+        { "id": "BedFrame", "type": "box", "pos": [0, 0, 0.18], "size": [1.5, 0.95, 0.22], "material": "timber" },
+        { "id": "BedMatt", "type": "box", "pos": [0, 0, 0.36], "size": [1.42, 0.88, 0.16], "bevel": 0.03, "material": "shirt_cream" },
+        { "id": "BedPillow", "type": "box", "pos": [-0.5, 0, 0.5], "size": [0.36, 0.6, 0.12], "bevel": 0.04, "material": "white_soft" }
+      ]
+    },
+    { "id": "ShelfArrow", "type": "arrow_3d", "pos": [1.9, -0.7, 1.7], "material": "arrow_air",
+      "anim": { "kind": "bob_wave", "start": 320, "end": 395, "amp": 0.12, "period": 28, "phase": 0.0 } },
+    { "id": "CounterOutline", "type": "tube_outline", "x": [-1.65, 1.65], "z": [0.05, 1.35], "y": -0.05, "radius": 0.045, "material": "naming_cream",
+      "anim": { "kind": "draw_outline", "start": 330, "duration": 26, "wipe_start": 390, "wipe_duration": 14 } }
+  ],
+  "characters": [
+    {
+      "id": "shopkeeper",
+      "skin_mat": "skin", "shirt_mat": "shirt_orange", "pants_mat": "trousers_slate", "boots_mat": "boots",
+      "headgear": "hat", "headgear_mat": "hat_ochre",
+      "actions": [
+        { "start": 170, "end": 540, "pose": "work", "tool": "none", "loc": [0.4, 1.55, 0.05], "rot_z": 180, "cycle_frames": 34, "step": 6 }
+      ]
+    },
+    {
+      "id": "customer",
+      "skin_mat": "skin_dark", "shirt_mat": "shirt_cream", "pants_mat": "trousers_slate", "boots_mat": "boots",
+      "headgear": "none",
+      "actions": [
+        { "start": 150, "end": 230, "pose": "idle", "tool": "none", "loc": [1.2, -1.3, 0.05], "rot_z": 0, "cycle_frames": 32, "step": 6 },
+        { "start": 230, "end": 290, "pose": "idle", "tool": "none", "loc": [1.2, -1.3, 0.05], "loc_end": [0.7, -0.35, 0.05], "rot_z": 0, "cycle_frames": 28, "step": 6 },
+        { "start": 290, "end": 540, "pose": "point", "tool": "none", "loc": [0.7, -0.35, 0.05], "rot_z": 0, "cycle_frames": 30, "step": 6 }
+      ]
+    }
+  ],
+  "stat_labels": [
+    { "start": 330, "end": 420, "text": "TEA • BISCUIT • RICE", "y": 0.18, "color": "#ffd031" }
+  ],
+  "captions": [
+    { "start": 1,   "end": 50,  "text": "ঢাকার দোকান", "y": 0.80 },
+    { "start": 51,  "end": 110, "text": "চায়ের স্টল", "y": 0.80 },
+    { "start": 111, "end": 180, "text": "সেলফে সাজানো", "y": 0.82 },
+    { "start": 181, "end": 260, "text": "কাউন্টারে আসুন", "y": 0.82 },
+    { "start": 261, "end": 340, "text": "উপরে থাকার ঘর", "y": 0.84 },
+    { "start": 341, "end": 430, "text": "গরম চা ready", "y": 0.84 },
+    { "start": 431, "end": 540, "text": "মামার রাস্তা!", "y": 0.86 }
+  ],
+  "sfx": [
+    { "frame": 80,  "sound": "thud", "volume": 0.5 },
+    { "frame": 150, "sound": "pop1", "volume": 0.5 },
+    { "frame": 210, "sound": "click", "volume": 0.55 },
+    { "frame": 270, "sound": "slide", "volume": 0.55 },
+    { "frame": 330, "sound": "reveal", "volume": 0.6 },
+    { "frame": 420, "sound": "pop4", "volume": 0.55 },
+    { "frame": 490, "sound": "win", "volume": 0.7 }
+  ]
+}

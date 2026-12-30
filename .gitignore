@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/raw/
+bangla-road-mayhem/
+game/
+*.log
+.env*
+.DS_Store

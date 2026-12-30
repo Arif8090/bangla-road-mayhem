@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "title": "Mamar Rasta: Auto-Rickshaw Cutaway",
+    "slug": "mamar_rasta_rickshaw_cutaway",
+    "variant": "B",
+    "pacing_profile": "calm_cinematic",
+    "fps": 30,
+    "total_frames": 540,
+    "width": 1080,
+    "height": 1920,
+    "motion_blur": true,
+    "shutter": 0.5,
+    "exposure": 0.0,
+    "caption_style": "A_bold"
+  },
+  "world": {
+    "seed": 12,
+    "sky_top": "#355485",
+    "sky_mid": "#5e85bc",
+    "sky_horizon": "#c8d6e2",
+    "sky_strength": 1.05,
+    "cloud_amount": 0.35,
+    "sun_azimuth_deg": 30.0,
+    "sun_elevation_deg": 38.0,
+    "sun_energy": 3.6,
+    "far_ground": true,
+    "far_ground_material": "far_grass",
+    "far_hills": false,
+    "section": {
+      "x": [-9.0, 9.0],
+      "z": [-3.4, 0.0],
+      "cavity_depth": 0.6,
+      "back_depth": 5.0,
+      "material": "ochre_soil",
+      "surface_material": "concrete",
+      "topsoil_material": "topsoil"
+    },
+    "scenery": [
+      { "type": "bushes", "positions": [[-6.5, 3.2, 0.34], [6.8, 3.6, 0.4], [-7.8, 4.4, 0.3]] }
+    ]
+  },
+  "cavities": [],
+  "camera": {
+    "fov_vertical_deg": 46.0,
+    "use_dof": false,
+    "loop_to_frame0": true,
+    "stations": [
+      { "frame": 1,   "loc": [-0.4, -13.5, 1.5], "target": [0.0, 0.0, 0.9], "ease": "linear" },
+      { "frame": 90,  "loc": [0.2, -12.8, 1.4],  "target": [0.0, 0.0, 0.9], "ease": "linear" },
+      { "frame": 150, "loc": [2.6, -14.6, 1.9],  "target": [0.2, 0.0, 0.8], "ease": "smootherstep" },
+      { "frame": 210, "loc": [2.1, -14.0, 1.8],  "target": [0.2, 0.0, 0.85], "ease": "linear" },
+      { "frame": 270, "loc": [-1.2, -10.5, 1.1], "target": [0.1, 0.0, 0.95], "ease": "smootherstep" },
+      { "frame": 330, "loc": [-0.7, -10.0, 1.0], "target": [0.0, 0.0, 0.95], "ease": "linear" },
+      { "frame": 390, "loc": [1.4, -9.2, 0.9],   "target": [0.1, 0.0, 0.7], "ease": "smootherstep" },
+      { "frame": 450, "loc": [0.8, -9.0, 0.95],  "target": [0.0, 0.0, 0.85], "ease": "linear" },
+      { "frame": 495, "loc": [-0.5, -13.8, 1.45], "target": [0.0, 0.0, 0.9], "ease": "smootherstep" },
+      { "frame": 540, "loc": [-0.4, -13.5, 1.5], "target": [0.0, 0.0, 0.9], "ease": "linear" }
+    ]
+  },
+  "objects": [
+    { "id": "RoadSlab", "type": "box", "pos": [0, 0.6, -0.14], "size": [17.0, 3.4, 0.28], "material": "concrete",
+      "anim": { "kind": "extrude_z", "start": 30, "duration": 20 } },
+    { "id": "RoadStripe", "type": "box", "pos": [0, 0.2, 0.012], "size": [17.0, 0.18, 0.025], "material": "naming_cream",
+      "anim": { "kind": "extrude_z", "start": 52, "duration": 16 } },
+    { "id": "Footpath", "type": "box", "pos": [0, 2.65, 0.06], "size": [17.0, 1.5, 0.14], "material": "brick",
+      "anim": { "kind": "extrude_z", "start": 60, "duration": 18 } },
+    { "id": "StrataAsphalt", "type": "box", "pos": [0, 1.62, -0.55], "size": [17.0, 0.12, 0.55], "material": "charcoal",
+      "anim": { "kind": "drop", "start": 66, "duration": 14, "drop_height": 0.8 } },
+    { "id": "StrataBrickSoil", "type": "box", "pos": [0, 1.62, -1.45], "size": [17.0, 0.12, 1.1], "material": "red_clay",
+      "anim": { "kind": "drop", "start": 74, "duration": 14, "drop_height": 1.0 } },
+    { "id": "StrataClay", "type": "box", "pos": [0, 1.62, -2.6], "size": [17.0, 0.12, 1.2], "material": "ochre_soil",
+      "anim": { "kind": "drop", "start": 82, "duration": 14, "drop_height": 1.2 } },
+
+    { "id": "Rickshaw", "type": "composite", "pos": [0, 0.35, 0], "anim": { "kind": "pop", "start": 100 },
+      "children": [
+        { "id": "Chassis", "type": "box", "pos": [0, 0, 0.42], "size": [2.7, 1.15, 0.16], "bevel": 0.03, "material": "steel" },
+        { "id": "Floor", "type": "box", "pos": [0, 0, 0.55], "size": [2.5, 1.25, 0.1], "material": "charcoal" },
+        { "id": "RearBody", "type": "box", "pos": [-0.95, 0, 0.95], "size": [1.15, 1.35, 0.85], "bevel": 0.06, "material": "hull_yellow" },
+        { "id": "FrontCowl", "type": "box", "pos": [1.15, 0, 0.95], "size": [0.85, 1.1, 0.85], "bevel": 0.09, "material": "hull_yellow" },
+        { "id": "Dash", "type": "box", "pos": [0.72, 0, 1.18], "size": [0.3, 1.0, 0.28], "bevel": 0.04, "material": "charcoal" },
+        { "id": "Handlebar", "type": "cylinder", "pos": [0.62, 0, 1.28], "radius": 0.028, "depth": 0.72, "rot_deg": [90, 0, 0], "material": "steel" },
+        { "id": "Windshield", "type": "box", "pos": [1.28, 0, 1.55], "size": [0.05, 1.25, 0.75], "rot_deg": [0, -14, 0], "material": "glass" },
+        { "id": "Bench", "type": "box", "pos": [-0.45, 0, 0.78], "size": [0.85, 1.25, 0.18], "bevel": 0.04, "material": "leather" },
+        { "id": "BenchBack", "type": "box", "pos": [-0.92, 0, 1.12], "size": [0.16, 1.25, 0.6], "bevel": 0.04, "material": "leather" },
+        { "id": "DriverSeat", "type": "box", "pos": [0.45, 0, 0.82], "size": [0.5, 0.5, 0.16], "bevel": 0.05, "material": "leather" },
+        { "id": "BatteryBox", "type": "box", "pos": [-0.1, 0, 0.38], "size": [0.75, 0.85, 0.34], "bevel": 0.03, "material": "console_amber" },
+        { "id": "Motor", "type": "cylinder", "pos": [-0.95, 0, 0.34], "radius": 0.17, "depth": 0.55, "rot_deg": [90, 0, 0], "material": "steel" },
+        { "id": "WheelFL", "type": "cylinder", "pos": [1.3, -0.62, 0.34], "radius": 0.34, "depth": 0.16, "rot_deg": [90, 0, 0], "material": "charcoal" },
+        { "id": "WheelHubF", "type": "cylinder", "pos": [1.3, -0.62, 0.34], "radius": 0.15, "depth": 0.2, "rot_deg": [90, 0, 0], "material": "steel" },
+        { "id": "WheelRL", "type": "cylinder", "pos": [-0.95, -0.68, 0.34], "radius": 0.36, "depth": 0.18, "rot_deg": [90, 0, 0], "material": "charcoal" },
+        { "id": "WheelRR", "type": "cylinder", "pos": [-0.95, 0.68, 0.34], "radius": 0.36, "depth": 0.18, "rot_deg": [90, 0, 0], "material": "charcoal" },
+        { "id": "WheelHubRL", "type": "cylinder", "pos": [-0.95, -0.68, 0.34], "radius": 0.16, "depth": 0.22, "rot_deg": [90, 0, 0], "material": "steel" },
+        { "id": "PillarLF", "type": "cylinder", "pos": [0.75, -0.62, 1.5], "radius": 0.035, "depth": 1.05, "material": "steel" },
+        { "id": "PillarRF", "type": "cylinder", "pos": [0.75, 0.62, 1.5], "radius": 0.035, "depth": 1.05, "material": "steel" },
+        { "id": "PillarLR", "type": "cylinder", "pos": [-1.25, -0.62, 1.5], "radius": 0.035, "depth": 1.05, "material": "steel" },
+        { "id": "PillarRR", "type": "cylinder", "pos": [-1.25, 0.62, 1.5], "radius": 0.035, "depth": 1.05, "material": "steel" },
+        { "id": "Canopy", "type": "box", "pos": [-0.25, 0, 2.06], "size": [2.35, 1.5, 0.1], "bevel": 0.05, "material": "spruce" },
+        { "id": "CanopyTrim", "type": "box", "pos": [-0.25, -0.72, 1.96], "size": [2.35, 0.08, 0.16], "material": "red_accent" },
+        { "id": "Headlight", "type": "sphere", "pos": [1.62, 0, 1.05], "radius": 0.11, "material": "bulb_emit" },
+        { "id": "TailLightL", "type": "box", "pos": [-1.56, -0.45, 0.85], "size": [0.06, 0.22, 0.14], "material": "red_accent" },
+        { "id": "TailLightR", "type": "box", "pos": [-1.56, 0.45, 0.85], "size": [0.06, 0.22, 0.14], "material": "red_accent" },
+        { "id": "RearPanel", "type": "box", "pos": [-1.54, 0, 1.25], "size": [0.06, 1.3, 0.55], "material": "red_accent" },
+        { "id": "FringeRear", "type": "box", "pos": [-1.42, 0, 1.92], "size": [0.08, 1.45, 0.18], "material": "yellow_accent" }
+      ]
+    },
+    { "id": "RickshawLight", "type": "point_light", "pos": [1.5, -0.6, 1.3], "color": "#ffe9b8", "energy": 40.0, "on_frame": 130 },
+
+    { "id": "BatteryOutline", "type": "tube_outline", "x": [-0.5, 0.3], "z": [0.18, 0.58], "y": -0.78, "radius": 0.045, "material": "naming_gold",
+      "anim": { "kind": "draw_outline", "start": 330, "duration": 26, "wipe_start": 390, "wipe_duration": 14 } },
+    { "id": "BatteryArrow", "type": "arrow_3d", "pos": [-0.1, -0.85, 0.95], "material": "arrow_heat",
+      "anim": { "kind": "bob_wave", "start": 336, "end": 400, "amp": 0.12, "period": 28, "phase": 0.0 } },
+    { "id": "SeatOutline", "type": "tube_outline", "x": [-1.15, 0.75], "z": [0.62, 1.95], "y": -0.78, "radius": 0.045, "material": "naming_cream",
+      "anim": { "kind": "draw_outline", "start": 352, "duration": 26, "wipe_start": 404, "wipe_duration": 14 } },
+    { "id": "SeatArrow", "type": "arrow_3d", "pos": [-0.45, -0.85, 2.25], "material": "arrow_air",
+      "anim": { "kind": "bob_wave", "start": 358, "end": 420, "amp": 0.12, "period": 28, "phase": 2.0 } },
+
+    { "id": "ChargingArch", "type": "composite", "pos": [4.6, 2.4, 0.1], "anim": { "kind": "pop", "start": 410 },
+      "children": [
+        { "id": "CAPillarL", "type": "box", "pos": [-1.1, 0, 1.1], "size": [0.18, 0.18, 2.2], "material": "steel" },
+        { "id": "CAPillarR", "type": "box", "pos": [1.1, 0, 1.1], "size": [0.18, 0.18, 2.2], "material": "steel" },
+        { "id": "CATop", "type": "box", "pos": [0, 0, 2.25], "size": [2.6, 0.25, 0.2], "material": "console_amber" },
+        { "id": "CACabinet", "type": "box", "pos": [0.9, 0.3, 0.55], "size": [0.7, 0.4, 1.1], "bevel": 0.03, "material": "console_cyan" }
+      ]
+    }
+  ],
+  "characters": [
+    {
+      "id": "driver",
+      "skin_mat": "skin", "shirt_mat": "shirt_navy", "pants_mat": "trousers_slate", "boots_mat": "boots",
+      "headgear": "none",
+      "actions": [
+        { "start": 120, "end": 300, "pose": "work", "tool": "wrench", "loc": [0.5, 0.3, 0.55], "rot_z": 0, "cycle_frames": 30, "step": 6 },
+        { "start": 300, "end": 540, "pose": "idle", "tool": "none", "loc": [0.5, 0.3, 0.55], "rot_z": 0, "cycle_frames": 36, "step": 6 }
+      ]
+    },
+    {
+      "id": "passenger1",
+      "skin_mat": "skin_dark", "shirt_mat": "shirt_cream", "pants_mat": "trousers_slate", "boots_mat": "boots",
+      "headgear": "hat", "headgear_mat": "hat_ochre",
+      "actions": [
+        { "start": 210, "end": 300, "pose": "idle", "tool": "none", "loc": [3.4, 2.6, 0.15], "rot_z": -90, "cycle_frames": 36, "step": 6 },
+        { "start": 300, "end": 360, "pose": "idle", "tool": "none", "loc": [3.4, 2.6, 0.15], "loc_end": [-0.45, -0.35, 0.55], "rot_z": 0, "cycle_frames": 28, "step": 6 },
+        { "start": 360, "end": 540, "pose": "idle", "tool": "none", "loc": [-0.45, -0.35, 0.55], "rot_z": 0, "cycle_frames": 36, "step": 6 }
+      ]
+    },
+    {
+      "id": "passenger2",
+      "skin_mat": "skin", "shirt_mat": "shirt_orange", "pants_mat": "trousers_slate", "boots_mat": "boots",
+      "headgear": "none",
+      "actions": [
+        { "start": 240, "end": 330, "pose": "idle", "tool": "none", "loc": [3.8, 2.6, 0.15], "rot_z": -90, "cycle_frames": 36, "step": 6 },
+        { "start": 330, "end": 390, "pose": "idle", "tool": "none", "loc": [3.8, 2.6, 0.15], "loc_end": [-0.45, 0.05, 0.55], "rot_z": 0, "cycle_frames": 28, "step": 6 },
+        { "start": 390, "end": 540, "pose": "idle", "tool": "none", "loc": [-0.45, 0.05, 0.55], "rot_z": 0, "cycle_frames": 36, "step": 6 }
+      ]
+    },
+    {
+      "id": "passenger3",
+      "skin_mat": "skin_dark", "shirt_mat": "shirt_navy", "pants_mat": "trousers_slate", "boots_mat": "boots",
+      "headgear": "helmet", "headgear_mat": "red_accent",
+      "actions": [
+        { "start": 270, "end": 360, "pose": "idle", "tool": "none", "loc": [4.2, 2.6, 0.15], "rot_z": -90, "cycle_frames": 36, "step": 6 },
+        { "start": 360, "end": 420, "pose": "idle", "tool": "none", "loc": [4.2, 2.6, 0.15], "loc_end": [-0.45, 0.45, 0.55], "rot_z": 0, "cycle_frames": 28, "step": 6 },
+        { "start": 420, "end": 540, "pose": "idle", "tool": "none", "loc": [-0.45, 0.45, 0.55], "rot_z": 0, "cycle_frames": 36, "step": 6 }
+      ]
+    }
+  ],
+  "stat_labels": [
+    { "start": 336, "end": 420, "text": "3 PASSENGERS • 1 BATTERY", "y": 0.16, "color": "#ffd031" }
+  ],
+  "captions": [
+    { "start": 1,   "end": 45,  "text": "ঢাকার রাস্তায়", "y": 0.80 },
+    { "start": 46,  "end": 90,  "text": "নিজের অটো", "y": 0.80 },
+    { "start": 91,  "end": 150, "text": "ভাই, যাবেন?", "y": 0.82 },
+    { "start": 151, "end": 220, "text": "তিন যাত্রী", "y": 0.82 },
+    { "start": 221, "end": 300, "text": "সিটে বসুন", "y": 0.84 },
+    { "start": 301, "end": 380, "text": "ব্যাটারি দেখুন", "y": 0.84 },
+    { "start": 381, "end": 450, "text": "চার্জিং স্টেশন", "y": 0.86 },
+    { "start": 451, "end": 540, "text": "মামার রাস্তা!", "y": 0.86 }
+  ],
+  "sfx": [
+    { "frame": 60,  "sound": "thud", "volume": 0.5 },
+    { "frame": 120, "sound": "pop1", "volume": 0.5 },
+    { "frame": 210, "sound": "pop2", "volume": 0.5 },
+    { "frame": 300, "sound": "click", "volume": 0.55 },
+    { "frame": 360, "sound": "reveal", "volume": 0.6 },
+    { "frame": 420, "sound": "pop4", "volume": 0.55 },
+    { "frame": 480, "sound": "win", "volume": 0.7 }
+  ]
+}
